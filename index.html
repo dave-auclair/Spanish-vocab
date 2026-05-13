@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Spanish Cards" />
+  <title>Spanish Flashcard Game</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --green: #22c55e;
+      --green-dark: #166534;
+      --green-soft: #dcfce7;
+      --red: #ef4444;
+      --red-dark: #7f1d1d;
+      --red-soft: #fee2e2;
+      --blue: #2563eb;
+      --blue-soft: #dbeafe;
+      --shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: radial-gradient(circle at top, #e0f2fe 0, var(--bg) 40%, #f8fafc 100%);
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior: none;
+    }
+    button, .word, .flashcard {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    .app {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+    header { text-align: center; margin: 4px 0 14px; }
+    h1 { margin: 0; font-size: clamp(1.55rem, 6vw, 3rem); letter-spacing: -.03em; }
+    .subtitle { margin: 7px auto 0; max-width: 720px; color: var(--muted); font-weight: 650; line-height: 1.35; }
+    .scoreboard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .score {
+      border: 1px solid var(--line); background: rgba(255,255,255,.88); border-radius: 18px;
+      padding: 10px 8px; text-align: center; box-shadow: 0 8px 24px rgba(15,23,42,.06);
+    }
+    .score .label { font-size: .68rem; text-transform: uppercase; letter-spacing: .14em; font-weight: 900; color: var(--muted); margin-bottom: 3px; }
+    .score .value { font-size: clamp(1.35rem, 6vw, 2.2rem); font-weight: 950; }
+    .score.right { background: var(--green-soft); border-color: #bbf7d0; color: var(--green-dark); }
+    .score.wrong { background: var(--red-soft); border-color: #fecaca; color: var(--red-dark); }
+    .layout { display: grid; grid-template-columns: 285px 1fr; gap: 14px; align-items: start; }
+    .panel, .flashcard {
+      border: 1px solid var(--line); background: rgba(255,255,255,.92); border-radius: 26px; box-shadow: var(--shadow);
+    }
+    .panel { padding: 14px; }
+    .bank-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .bank-title { font-size: 1.05rem; font-weight: 950; }
+    .bank-actions { display: flex; gap: 7px; }
+    button {
+      min-height: 42px; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px;
+      padding: 9px 12px; font-weight: 900; cursor: pointer; font-size: 16px;
+    }
+    button:active { transform: scale(.97); }
+    button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+    button.active { background: var(--blue-soft); border-color: #93c5fd; color: #1e3a8a; }
+    .bank-note { color: var(--muted); font-size: .9rem; line-height: 1.25; margin: 4px 0 10px; }
+    .word-list { display: grid; gap: 8px; }
+    .word {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
+      border: 1px solid var(--line); background: #fff; border-radius: 16px; padding: 10px 10px 10px 12px;
+      user-select: none; -webkit-user-select: none; box-shadow: 0 4px 14px rgba(15,23,42,.04);
+      cursor: pointer; min-height: 48px;
+    }
+    .word.disabled { background: #e5e7eb; opacity: .48; cursor: not-allowed; }
+    .word.selected { outline: 3px solid #60a5fa; background: #eff6ff; transform: translateY(-1px); }
+    .word-text { font-weight: 950; font-size: 1.02rem; }
+    .speaker { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; flex: 0 0 auto; }
+    .game-area { min-width: 0; }
+    .flashcard {
+      min-height: 420px; display: grid; place-items: center; position: relative; text-align: center;
+      padding: 22px; cursor: pointer; overflow: hidden;
+    }
+    .flashcard.drop-ready { outline: 4px solid #93c5fd; }
+    .card-label { font-size: .76rem; text-transform: uppercase; letter-spacing: .18em; font-weight: 950; color: #94a3b8; margin-bottom: 16px; }
+    .definition { font-size: clamp(1.35rem, 5.5vw, 2.35rem); line-height: 1.28; font-weight: 950; max-width: 760px; margin: 0 auto; }
+    .hint { color: var(--muted); margin: 20px auto 0; font-weight: 750; max-width: 620px; }
+    .selected-pill { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 8px 12px; border-radius: 999px; background: var(--blue-soft); color: #1e3a8a; font-weight: 900; }
+    .controls { display: flex; justify-content: space-between; gap: 10px; margin-top: 12px; }
+    .controls button { flex: 1; }
+    .feedback { position: absolute; inset: 0; display: grid; place-items: center; z-index: 10; animation: fadeIn .15s ease both; }
+    .feedback.correct { background: rgba(34,197,94,.95); color: #fff; }
+    .feedback.wrong { background: rgba(239,68,68,.24); color: var(--red-dark); }
+    .reward { text-align: center; position: relative; z-index: 2; animation: pop .42s cubic-bezier(.2,1.4,.4,1) both; }
+    .reward-main { font-size: clamp(3rem, 12vw, 6rem); font-weight: 1000; letter-spacing: -.05em; }
+    .reward-word { font-size: clamp(1.5rem, 6vw, 2.7rem); font-weight: 950; margin-top: 7px; }
+    .reward-sub { margin-top: 8px; font-size: 1.05rem; font-weight: 850; color: #f0fdf4; }
+    .confetti { position: absolute; left: 50%; top: 50%; width: 13px; height: 13px; border-radius: 999px; background: #dcfce7; animation: burst .9s ease-out both; }
+    .wrong-box { border: 1px solid #fca5a5; background: rgba(254,242,242,.96); border-radius: 24px; padding: 20px 28px; box-shadow: 0 14px 34px rgba(127,29,29,.13); animation: shake .35s ease both; }
+    .wrong-title { font-size: 1.55rem; font-weight: 950; }
+    .wrong-sub { margin-top: 4px; font-weight: 750; color: #991b1b; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes pop { from { opacity: 0; transform: scale(.55) rotate(-7deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+    @keyframes burst { 0% { transform: translate(-50%, -50%) scale(0); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(0); opacity: 0; } }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-4px); } }
+    @media (max-width: 780px) {
+      .layout { grid-template-columns: 1fr; }
+      .panel { order: 2; }
+      .game-area { order: 1; }
+      .flashcard { min-height: 310px; padding: 18px; border-radius: 24px; }
+      .word-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .word { padding: 9px; min-height: 52px; }
+      .bank-head { align-items: flex-start; }
+      .bank-actions { flex-wrap: wrap; justify-content: flex-end; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>Spanish Flashcard Game</h1>
+      <p class="subtitle">iPhone-friendly: tap a word to select it, then tap the card to answer. Tap the card without a selected word to translate the definition.</p>
+    </header>
+    <section class="scoreboard" aria-label="Score">
+      <div class="score"><div class="label">Answered</div><div id="answered" class="value">0</div></div>
+      <div class="score right"><div class="label">Right</div><div id="right" class="value">0</div></div>
+      <div class="score wrong"><div class="label">Wrong</div><div id="wrong" class="value">0</div></div>
+    </section>
+    <section class="layout">
+      <aside class="panel">
+        <div class="bank-head">
+          <div class="bank-title">Word Bank</div>
+          <div class="bank-actions">
+            <button id="resetBtn" type="button">Reset</button>
+            <button id="easyBtn" type="button" class="primary">Easy</button>
+          </div>
+        </div>
+        <p id="bankNote" class="bank-note"></p>
+        <div id="wordList" class="word-list"></div>
+      </aside>
+      <section class="game-area">
+        <div id="flashcard" class="flashcard" role="button" tabindex="0" aria-label="Flashcard answer area">
+          <div>
+            <div id="cardLabel" class="card-label">Definición en español</div>
+            <p id="definition" class="definition"></p>
+            <p id="hint" class="hint"></p>
+            <div id="selectedPill" class="selected-pill" hidden></div>
+          </div>
+        </div>
+        <div class="controls">
+          <button id="prevBtn" type="button">Previous</button>
+          <button id="nextBtn" type="button" class="primary">Next</button>
+        </div>
+      </section>
+    </section>
+  </main>
+  <script>
+    const cards = [
+      { word: "cariñoso/a", english: "loving; affectionate", definition: "Una persona que demuestra amor y ternura hacia los demás a través de acciones y palabras amables.", englishDefinition: "A person who shows love and tenderness toward others through kind actions and words." },
+      { word: "distante", english: "distant; reserved", definition: "Una persona que no demuestra amor ni ternura hacia los demás a través de acciones y palabras amables.", englishDefinition: "A person who does not show love or tenderness toward others through kind actions or words." },
+      { word: "dependiente", english: "dependent", definition: "Una persona que necesita la ayuda de otras personas para hacer cosas básicas de todos los días, como comer, vestirse o moverse.", englishDefinition: "A person who needs help from others to do basic daily tasks like eating, dressing, or moving." },
+      { word: "divertido/a", english: "fun; funny; entertaining", definition: "Una persona que tiene una chispa especial para hacer reír a las personas y hace el tiempo fantástico.", englishDefinition: "A person who has a special spark that makes others laugh and makes time enjoyable." },
+      { word: "aburrido/a", english: "boring", definition: "Una persona o evento que no es gracioso, imaginativo, creativo o interesante.", englishDefinition: "A person or event that is not funny, imaginative, creative, or interesting." },
+      { word: "tranquilo/a", english: "calm; peaceful", definition: "Una persona que habla con un tono suave, sin gritar; es paciente y amable con otros; no necesita actuar rápidamente y toma su tiempo para responderle a otros.", englishDefinition: "A person who speaks softly, does not shout, is patient and kind, and takes their time to respond." },
+      { word: "nervioso/a", english: "nervous; anxious", definition: "Una persona que siente ansiedad y no está tranquila; una persona inquieta.", englishDefinition: "A person who feels anxious and is not calm; a restless person." },
+      { word: "ágil", english: "agile; nimble", definition: "Una persona que tiene buenos reflejos, es flexible y coordinada físicamente o mentalmente.", englishDefinition: "A person with good reflexes who is physically or mentally flexible and coordinated." }
+    ];
+
+    const state = {
+      order: shuffle(cards),
+      index: 0,
+      score: { answered: 0, right: 0, wrong: 0 },
+      easyMode: false,
+      visibleWords: [],
+      selectedWord: null,
+      showingEnglish: false,
+      locked: false
+    };
+
+    const els = {
+      answered: document.getElementById('answered'), right: document.getElementById('right'), wrong: document.getElementById('wrong'),
+      easyBtn: document.getElementById('easyBtn'), resetBtn: document.getElementById('resetBtn'), wordList: document.getElementById('wordList'),
+      flashcard: document.getElementById('flashcard'), cardLabel: document.getElementById('cardLabel'), definition: document.getElementById('definition'),
+      hint: document.getElementById('hint'), selectedPill: document.getElementById('selectedPill'), prevBtn: document.getElementById('prevBtn'),
+      nextBtn: document.getElementById('nextBtn'), bankNote: document.getElementById('bankNote')
+    };
+
+    function shuffle(items) {
+      const copy = [...items];
+      for (let i = copy.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+    function currentCard() { return state.order[state.index]; }
+    function easyChoices(correctCard) {
+      const incorrect = shuffle(cards.filter(card => card.word !== correctCard.word)).slice(0, 3);
+      return shuffle([correctCard, ...incorrect]);
+    }
+    function setChoicesForCard() {
+      state.visibleWords = state.easyMode ? easyChoices(currentCard()) : shuffle(cards);
+      console.assert(state.visibleWords.some(card => card.word === currentCard().word), 'Easy choices must include correct answer.');
+      if (state.easyMode) console.assert(state.visibleWords.length === 4, 'Easy mode should have exactly four active choices.');
+    }
+    function render() {
+      const card = currentCard();
+      els.answered.textContent = state.score.answered;
+      els.right.textContent = state.score.right;
+      els.wrong.textContent = state.score.wrong;
+      els.easyBtn.textContent = state.easyMode ? 'Easy: ON' : 'Easy';
+      els.easyBtn.className = state.easyMode ? 'active' : 'primary';
+      els.bankNote.textContent = state.easyMode ? 'Easy Mode: 4 choices are selectable; the rest stay readable.' : 'Full Mode: every word is selectable.';
+      els.cardLabel.textContent = state.showingEnglish ? 'English definition' : 'Definición en español';
+      els.definition.textContent = state.showingEnglish ? card.englishDefinition : card.definition;
+      els.hint.textContent = state.selectedWord ? 'Tap the card to submit your selected word.' : 'Tap a word, then tap this card. Or tap this card alone for English.';
+      els.selectedPill.hidden = !state.selectedWord;
+      els.selectedPill.textContent = state.selectedWord ? `Selected: ${state.selectedWord}` : '';
+      els.wordList.innerHTML = '';
+      const activeWords = new Set(state.visibleWords.map(card => card.word));
+      cards.forEach(item => {
+        const enabled = !state.easyMode || activeWords.has(item.word);
+        const row = document.createElement('div');
+        row.className = `word ${enabled ? '' : 'disabled'} ${state.selectedWord === item.word ? 'selected' : ''}`;
+        row.setAttribute('aria-disabled', String(!enabled));
+        row.setAttribute('role', 'button');
+        row.setAttribute('tabindex', enabled ? '0' : '-1');
+        row.draggable = enabled;
+        row.innerHTML = `<span class="word-text">${item.word}</span><button class="speaker" type="button" aria-label="Play pronunciation for ${item.word}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path></svg></button>`;
+        const selectWord = event => {
+          if (event) event.preventDefault();
+          if (!enabled || state.locked) return;
+          state.selectedWord = state.selectedWord === item.word ? null : item.word;
+          state.showingEnglish = false;
+          render();
+        };
+        row.addEventListener('click', selectWord);
+        row.addEventListener('touchend', selectWord, { passive: false });
+        row.addEventListener('keydown', event => {
+          if (event.key === 'Enter' || event.key === ' ') selectWord(event);
+        });
+        row.addEventListener('dragstart', event => {
+          if (!enabled) { event.preventDefault(); return; }
+          event.dataTransfer.setData('text/plain', item.word);
+          state.selectedWord = item.word;
+          render();
+        });
+        row.querySelector('.speaker').addEventListener('click', event => { event.stopPropagation(); speakSpanish(item.word); });
+        row.querySelector('.speaker').addEventListener('touchend', event => { event.stopPropagation(); event.preventDefault(); speakSpanish(item.word); }, { passive: false });
+        els.wordList.appendChild(row);
+      });
+    }
+    function speakSpanish(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text.replace('/a', ''));
+      utterance.lang = 'es-ES';
+      utterance.rate = 0.9;
+      window.speechSynthesis.speak(utterance);
+    }
+    function submitWord(word) {
+      if (!word || state.locked) return;
+      const card = currentCard();
+      const correct = word === card.word;
+      state.locked = true;
+      state.score.answered += 1;
+      if (correct) state.score.right += 1; else state.score.wrong += 1;
+      state.selectedWord = null;
+      state.showingEnglish = false;
+      render();
+      showFeedback(correct, card.word);
+      window.setTimeout(() => {
+        state.locked = false;
+        hideFeedback();
+        if (correct) {
+          state.index = (state.index + 1) % state.order.length;
+          setChoicesForCard();
+        }
+        render();
+      }, correct ? 1250 : 850);
+    }
+    function showFeedback(correct, word) {
+      hideFeedback();
+      const feedback = document.createElement('div');
+      feedback.id = 'feedback';
+      feedback.className = `feedback ${correct ? 'correct' : 'wrong'}`;
+      if (correct) {
+        feedback.innerHTML = `<div class="reward"><div class="reward-main">LEVEL UP!</div><div class="reward-word">✓ ${word}</div><div class="reward-sub">Correct match!</div></div>`;
+        for (let i = 0; i < 22; i += 1) {
+          const dot = document.createElement('span');
+          dot.className = 'confetti';
+          const angle = (Math.PI * 2 * i) / 22;
+          dot.style.setProperty('--x', `${Math.cos(angle) * (120 + Math.random() * 210)}px`);
+          dot.style.setProperty('--y', `${Math.sin(angle) * (80 + Math.random() * 150)}px`);
+          dot.style.animationDelay = `${i * .015}s`;
+          feedback.appendChild(dot);
+        }
+      } else {
+        feedback.innerHTML = `<div class="wrong-box"><div class="wrong-title">Not quite</div><div class="wrong-sub">Try another word.</div></div>`;
+      }
+      els.flashcard.appendChild(feedback);
+    }
+    function hideFeedback() { const existing = document.getElementById('feedback'); if (existing) existing.remove(); }
+    function move(delta) {
+      if (state.locked) return;
+      state.index = (state.index + delta + state.order.length) % state.order.length;
+      state.selectedWord = null; state.showingEnglish = false;
+      setChoicesForCard(); render();
+    }
+    function activateCard(event) {
+      if (event) event.preventDefault();
+      if (state.locked) return;
+      if (state.selectedWord) submitWord(state.selectedWord);
+      else { state.showingEnglish = !state.showingEnglish; render(); }
+    }
+    els.flashcard.addEventListener('click', activateCard);
+    els.flashcard.addEventListener('touchend', activateCard, { passive: false });
+    els.flashcard.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') activateCard(event); });
+    els.flashcard.addEventListener('dragover', event => { event.preventDefault(); els.flashcard.classList.add('drop-ready'); });
+    els.flashcard.addEventListener('dragleave', () => els.flashcard.classList.remove('drop-ready'));
+    els.flashcard.addEventListener('drop', event => { event.preventDefault(); els.flashcard.classList.remove('drop-ready'); submitWord(event.dataTransfer.getData('text/plain')); });
+    els.resetBtn.addEventListener('click', () => {
+      state.order = shuffle(cards); state.index = 0; state.score = { answered: 0, right: 0, wrong: 0 };
+      state.selectedWord = null; state.showingEnglish = false; state.locked = false; hideFeedback(); setChoicesForCard(); render();
+    });
+    els.easyBtn.addEventListener('click', () => { state.easyMode = !state.easyMode; state.selectedWord = null; setChoicesForCard(); render(); });
+    els.prevBtn.addEventListener('click', () => move(-1));
+    els.nextBtn.addEventListener('click', () => move(1));
+    setChoicesForCard();
+    render();
+  </script>
+</body>
+</html>
